@@ -97,11 +97,24 @@
         var current = getCurrent();
         if (event.which === 27 && current.options.escapeClose) current.close();
       });
-      if (this.options.clickClose)
-        this.$blocker.click(function(e) {
-          if (e.target === this)
-            $.modal.close();
+      if (this.options.clickClose) {
+        // Only close when the click both starts and ends on the blocker.
+        // Browsers fire `click` on the common ancestor of the press and
+        // release targets, so dragging between the modal and the blocker
+        // (e.g. while selecting text) would otherwise close the modal (#303).
+        var pressedOnBlocker = false, releasedOnBlocker = false;
+        this.$blocker.on('mousedown', function(e) {
+          pressedOnBlocker = (e.target === this);
         });
+        this.$blocker.on('mouseup', function(e) {
+          releasedOnBlocker = (e.target === this);
+        });
+        this.$blocker.click(function(e) {
+          if (e.target === this && pressedOnBlocker && releasedOnBlocker)
+            $.modal.close();
+          pressedOnBlocker = releasedOnBlocker = false;
+        });
+      }
     },
 
     close: function() {
